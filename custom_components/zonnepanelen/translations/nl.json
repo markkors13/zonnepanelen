@@ -1,0 +1,82 @@
+{
+  "config": {
+    "abort": {
+      "single_instance_allowed": "Zonnepanelen is al ingesteld."
+    },
+    "error": {
+      "entiteit_onbekend": "Deze entiteit bestaat niet in Home Assistant."
+    },
+    "step": {
+      "user": {
+        "title": "Zonnepanelen instellen",
+        "description": "Kies de entiteiten van omvormer, slimme meter en prognose. Alleen vermogen en opbrengst van de omvormer zijn verplicht.",
+        "data": {
+          "pv_vermogen": "Omvormer: AC-vermogen (sensor, W)",
+          "pv_energie": "Omvormer: totale opbrengst (sensor, kWh)",
+          "net_vermogen": "Slimme meter: vermogen (sensor, W, positief = afname)",
+          "thuisverbruik": "Thuisverbruik (sensor, W)",
+          "afname_t1": "Afname tarief 1 (sensor, kWh)",
+          "afname_t2": "Afname tarief 2 (sensor, kWh)",
+          "teruglevering_t1": "Teruglevering tarief 1 (sensor, kWh)",
+          "teruglevering_t2": "Teruglevering tarief 2 (sensor, kWh)",
+          "begrenzing": "Omvormer: begrenzing (number, W)",
+          "begrenzing_modus": "Omvormer: begrenzingsmodus",
+          "status": "Omvormer: status (sensor)",
+          "probleem": "Omvormer: probleem (binaire sensor)",
+          "temperatuur": "Omvormer: temperatuur (sensor)",
+          "dc_vermogen": "Omvormer: DC-vermogen (sensor)",
+          "dc_spanning": "Omvormer: DC-spanning (sensor)",
+          "fase_vermogen_1": "Fase L1 vermogen (sensor, W)",
+          "fase_vermogen_2": "Fase L2 vermogen (sensor, W)",
+          "fase_vermogen_3": "Fase L3 vermogen (sensor, W)",
+          "fase_stroom_1": "Fase L1 stroom (sensor, A)",
+          "fase_stroom_2": "Fase L2 stroom (sensor, A)",
+          "fase_stroom_3": "Fase L3 stroom (sensor, A)",
+          "stroomprijs": "Stroomprijs (sensor)",
+          "prognose": "Zonneprognose per dag (vandaag eerst)"
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "entiteit_onbekend": "Deze entiteit bestaat niet in Home Assistant."
+    },
+    "step": {
+      "init": {
+        "title": "Opties Zonnepanelen",
+        "data": {
+          "piekvermogen_w": "Maximaal vermogen omvormer",
+          "hoofdzekering_a": "Hoofdzekering per fase",
+          "pv_vermogen": "Omvormer: AC-vermogen (sensor, W)",
+          "pv_energie": "Omvormer: totale opbrengst (sensor, kWh)",
+          "net_vermogen": "Slimme meter: vermogen (sensor, W, positief = afname)",
+          "thuisverbruik": "Thuisverbruik (sensor, W)",
+          "afname_t1": "Afname tarief 1 (sensor, kWh)",
+          "afname_t2": "Afname tarief 2 (sensor, kWh)",
+          "teruglevering_t1": "Teruglevering tarief 1 (sensor, kWh)",
+          "teruglevering_t2": "Teruglevering tarief 2 (sensor, kWh)",
+          "begrenzing": "Omvormer: begrenzing (number, W)",
+          "begrenzing_modus": "Omvormer: begrenzingsmodus",
+          "status": "Omvormer: status (sensor)",
+          "probleem": "Omvormer: probleem (binaire sensor)",
+          "temperatuur": "Omvormer: temperatuur (sensor)",
+          "dc_vermogen": "Omvormer: DC-vermogen (sensor)",
+          "dc_spanning": "Omvormer: DC-spanning (sensor)",
+          "fase_vermogen_1": "Fase L1 vermogen (sensor, W)",
+          "fase_vermogen_2": "Fase L2 vermogen (sensor, W)",
+          "fase_vermogen_3": "Fase L3 vermogen (sensor, W)",
+          "fase_stroom_1": "Fase L1 stroom (sensor, A)",
+          "fase_stroom_2": "Fase L2 stroom (sensor, A)",
+          "fase_stroom_3": "Fase L3 stroom (sensor, A)",
+          "stroomprijs": "Stroomprijs (sensor)",
+          "prognose": "Zonneprognose per dag (vandaag eerst)"
+        },
+        "data_description": {
+          "piekvermogen_w": "Volle schaal van de vermogensmeter in het paneel.",
+          "hoofdzekering_a": "Volle schaal van de fasebelasting in het paneel."
+        }
+      }
+    }
+  }
+}

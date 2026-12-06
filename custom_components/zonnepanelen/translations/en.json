@@ -1,0 +1,82 @@
+{
+  "config": {
+    "abort": {
+      "single_instance_allowed": "Zonnepanelen is already configured."
+    },
+    "error": {
+      "entiteit_onbekend": "This entity does not exist in Home Assistant."
+    },
+    "step": {
+      "user": {
+        "title": "Set up Zonnepanelen",
+        "description": "Choose the inverter, grid meter and forecast entities. Only the inverter power and energy are required.",
+        "data": {
+          "pv_vermogen": "Inverter: AC power (sensor, W)",
+          "pv_energie": "Inverter: lifetime energy (sensor, kWh)",
+          "net_vermogen": "Grid meter: power (sensor, W, positive = import)",
+          "thuisverbruik": "Home consumption (sensor, W)",
+          "afname_t1": "Grid import tariff 1 (sensor, kWh)",
+          "afname_t2": "Grid import tariff 2 (sensor, kWh)",
+          "teruglevering_t1": "Grid export tariff 1 (sensor, kWh)",
+          "teruglevering_t2": "Grid export tariff 2 (sensor, kWh)",
+          "begrenzing": "Inverter: site limit (number, W)",
+          "begrenzing_modus": "Inverter: limit control mode",
+          "status": "Inverter: status (sensor)",
+          "probleem": "Inverter: problem (binary sensor)",
+          "temperatuur": "Inverter: temperature (sensor)",
+          "dc_vermogen": "Inverter: DC power (sensor)",
+          "dc_spanning": "Inverter: DC voltage (sensor)",
+          "fase_vermogen_1": "Phase L1 power (sensor, W)",
+          "fase_vermogen_2": "Phase L2 power (sensor, W)",
+          "fase_vermogen_3": "Phase L3 power (sensor, W)",
+          "fase_stroom_1": "Phase L1 current (sensor, A)",
+          "fase_stroom_2": "Phase L2 current (sensor, A)",
+          "fase_stroom_3": "Phase L3 current (sensor, A)",
+          "stroomprijs": "Electricity price (sensor)",
+          "prognose": "Solar forecast per day (today first)"
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "entiteit_onbekend": "This entity does not exist in Home Assistant."
+    },
+    "step": {
+      "init": {
+        "title": "Zonnepanelen options",
+        "data": {
+          "piekvermogen_w": "Inverter maximum power",
+          "hoofdzekering_a": "Main fuse per phase",
+          "pv_vermogen": "Inverter: AC power (sensor, W)",
+          "pv_energie": "Inverter: lifetime energy (sensor, kWh)",
+          "net_vermogen": "Grid meter: power (sensor, W, positive = import)",
+          "thuisverbruik": "Home consumption (sensor, W)",
+          "afname_t1": "Grid import tariff 1 (sensor, kWh)",
+          "afname_t2": "Grid import tariff 2 (sensor, kWh)",
+          "teruglevering_t1": "Grid export tariff 1 (sensor, kWh)",
+          "teruglevering_t2": "Grid export tariff 2 (sensor, kWh)",
+          "begrenzing": "Inverter: site limit (number, W)",
+          "begrenzing_modus": "Inverter: limit control mode",
+          "status": "Inverter: status (sensor)",
+          "probleem": "Inverter: problem (binary sensor)",
+          "temperatuur": "Inverter: temperature (sensor)",
+          "dc_vermogen": "Inverter: DC power (sensor)",
+          "dc_spanning": "Inverter: DC voltage (sensor)",
+          "fase_vermogen_1": "Phase L1 power (sensor, W)",
+          "fase_vermogen_2": "Phase L2 power (sensor, W)",
+          "fase_vermogen_3": "Phase L3 power (sensor, W)",
+          "fase_stroom_1": "Phase L1 current (sensor, A)",
+          "fase_stroom_2": "Phase L2 current (sensor, A)",
+          "fase_stroom_3": "Phase L3 current (sensor, A)",
+          "stroomprijs": "Electricity price (sensor)",
+          "prognose": "Solar forecast per day (today first)"
+        },
+        "data_description": {
+          "piekvermogen_w": "Full scale of the power meter in the panel.",
+          "hoofdzekering_a": "Full scale of the phase load bars."
+        }
+      }
+    }
+  }
+}
