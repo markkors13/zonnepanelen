@@ -98,6 +98,12 @@ const vervang = (doel, html) => {
 
 const SCROLL_RUST_MS = 400;
 
+// Wat er al geladen is, voor de volgende keer dat het paneel opent: HA maakt
+// het paneel bij elk bezoek opnieuw aan. Zo staat alles er meteen en wordt
+// alleen ververst wat verouderd is.
+const GEHEUGEN = {};
+const BEWAARD = ["_data", "_totalen", "_vandaag", "_staven", "_netHistorie"];
+
 const foutTekst = (err) =>
   err?.message || err?.error?.message || (typeof err === "object" ? JSON.stringify(err) : String(err));
 const verbindingWeg = (err) => err === 3 || err?.code === 3 || err?.error?.code === 3;
@@ -195,6 +201,7 @@ class ZonnepanelenPanel extends HTMLElement {
   }
 
   _bouw() {
+    for (const veld of BEWAARD) if (GEHEUGEN[veld] !== undefined) this[veld] = GEHEUGEN[veld];
     const root = this.shadowRoot;
     root.innerHTML = `<style>${CSS}</style>
       <div class="kop">
@@ -230,7 +237,12 @@ class ZonnepanelenPanel extends HTMLElement {
     this._render();
   }
 
-  async _laad() {
+  _laad() {
+    this._laadt ??= this._laadNu().finally(() => (this._laadt = null));
+    return this._laadt;
+  }
+
+  async _laadNu() {
     if (!this._hass) return;
     if (this._hass.connected === false) {
       this._herladen = true;
@@ -248,7 +260,7 @@ class ZonnepanelenPanel extends HTMLElement {
       this._fout = foutTekst(err);
     }
     this._achtergrondRender();
-    this._laadTab();
+    await this._laadTab();
   }
 
   // Wat het actieve tabblad uit geschiedenis en statistieken nodig heeft.
@@ -261,8 +273,8 @@ class ZonnepanelenPanel extends HTMLElement {
     if (this._tab === "nu" && oud(this._vandaag)) taken.push(this._laadVandaag());
     if (this._tab === "opbrengst" && (oud(this._staven) || this._staven.bereik !== this._bereik)) taken.push(this._laadStaven());
     if (this._tab === "net" && oud(this._netHistorie)) taken.push(this._laadNetHistorie());
-    if (!taken.length) return;
-    Promise.all(taken).then(() => this._achtergrondRender());
+    if (!taken.length) return Promise.resolve();
+    return Promise.all(taken).then(() => this._achtergrondRender());
   }
 
   async _ws(bericht) {
@@ -536,7 +548,12 @@ class ZonnepanelenPanel extends HTMLElement {
 
   // -- render ---------------------------------------------------------------
 
+  _bewaar() {
+    for (const veld of BEWAARD) GEHEUGEN[veld] = this[veld];
+  }
+
   _render() {
+    this._bewaar();
     if (!this._main || !this._hass) return;
     const actief = this.shadowRoot.activeElement;
     if (actief && ["INPUT", "SELECT", "TEXTAREA"].includes(actief.tagName)) {
