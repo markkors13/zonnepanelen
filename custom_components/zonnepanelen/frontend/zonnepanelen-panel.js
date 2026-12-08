@@ -1048,13 +1048,14 @@ class ZonnepanelenPanel extends HTMLElement {
       a: getal(this._rol(`fase_stroom_${n}`)),
     })).filter((f) => f.w !== null || f.a !== null);
     const faseRijen = fasen.map((f) => {
-      // Teruglevering geeft een negatieve stroom: balk op de absolute waarde, in de terugleverkleur.
+      // 0 A in het midden: afname naar rechts, teruglevering naar links, elk tot de hoofdzekering.
       const deel = f.a === null ? 0 : Math.min(100, (Math.abs(f.a) / zekering) * 100);
-      const terug = (f.w ?? f.a) < 0;
-      const klasse = deel >= 85 ? "hoog" : deel >= 60 ? "midden" : terug ? "terug" : "";
+      const richting = (f.w ?? f.a) < 0 ? "terug" : "afname";
+      // Vanaf 85% van de hoofdzekering rood, in beide richtingen.
+      const hoog = deel >= 85 ? " hoog" : "";
       return `<div class="fase">
         <div class="rij"><span class="rij-titel">${f.naam}</span><span class="sub">${f.a === null ? "" : `${fmt(f.a, 1)} A`}${f.w === null ? "" : ` · ${kw(f.w)}`}</span></div>
-        <div class="balk-bak"><span class="${klasse}" style="width:${deel}%"></span></div>
+        <div class="fasebalk"><span class="${richting}${hoog}" style="width:${deel / 2}%"></span></div>
       </div>`;
     }).join("");
 
@@ -1095,7 +1096,7 @@ class ZonnepanelenPanel extends HTMLElement {
         </div>
       </section>
 
-      ${fasen.length ? `<section class="kaart"><div class="rij"><h2>Belasting per fase</h2><span class="label">hoofdzekering ${fmt(zekering)} A</span></div>${faseRijen}</section>` : ""}
+      ${fasen.length ? `<section class="kaart"><div class="rij"><h2>Belasting per fase</h2><span class="label">hoofdzekering ${fmt(zekering)} A</span></div>${faseRijen}<div class="fase-schaal"><span>teruglevering ${fmt(zekering)} A</span><span>0</span><span>afname ${fmt(zekering)} A</span></div></section>` : ""}
 
       <section class="kaart">
         <h2>Afgelopen 24 uur</h2>
@@ -1197,6 +1198,7 @@ const CSS = `
     --zp-zon: #f2b705;
     --zp-net: #4a90e2;
     --zp-terug: #7cb342;
+    --zp-afname: #f57c00;
     --zp-huis: #7e57c2;
     --zp-doel: #f57c00;
     --zp-groen: var(--success-color, #2fb46e);
@@ -1295,9 +1297,16 @@ const CSS = `
   .fase { margin-top: 10px; }
   .fase .rij { gap: 4px; }
   .fase .sub { margin: 0; }
+  .fasebalk { position: relative; height: 10px; border-radius: 5px; background: var(--zp-rand); margin-top: 6px; }
+  .fasebalk::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--primary-text-color); opacity: .6; }
+  .fasebalk span { position: absolute; top: 0; bottom: 0; transition: width .6s; }
+  .fasebalk span.afname { left: 50%; border-radius: 0 5px 5px 0; background: var(--zp-afname); }
+  .fasebalk span.terug { right: 50%; border-radius: 5px 0 0 5px; background: var(--zp-terug); }
+  .fasebalk span.hoog { background: var(--error-color, #db4437); }
+  .fase-schaal { display: grid; grid-template-columns: 1fr auto 1fr; margin-top: 8px; font-size: 11px; color: var(--secondary-text-color); }
+  .fase-schaal span:last-child { text-align: right; }
   .balk-bak { height: 10px; border-radius: 5px; background: var(--zp-rand); overflow: hidden; margin-top: 6px; }
   .balk-bak span { display: block; height: 100%; border-radius: 5px; background: var(--zp-groen); transition: width .6s; }
-  .balk-bak span.terug { background: var(--zp-terug); }
   .balk-bak span.midden { background: var(--zp-doel); }
   .balk-bak span.hoog { background: var(--error-color, #db4437); }
 
