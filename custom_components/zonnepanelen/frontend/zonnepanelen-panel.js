@@ -1389,4 +1389,6 @@ const CSS = `
   }
 `;
 
-customElements.define("zonnepanelen-panel", ZonnepanelenPanel);
+if (!customElements.get("zonnepanelen-panel")) {
+  customElements.define("zonnepanelen-panel", ZonnepanelenPanel);
+}
