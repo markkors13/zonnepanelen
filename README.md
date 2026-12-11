@@ -29,3 +29,7 @@ herstart Home Assistant en voeg de integratie toe via Settings → Devices &
 services → Add integration → Zonnepanelen. Gevonden SolarEdge-, P1- en
 Solcast-entiteiten zijn vooraf ingevuld. Piekvermogen en hoofdzekering stel je
 in via de opties van de integratie.
+
+## Licentie
+
+[PolyForm Noncommercial 1.0.0](LICENSE): vrij te gebruiken, aan te passen en te delen voor privé- en ander niet-commercieel gebruik. Commercieel gebruik is niet toegestaan.
