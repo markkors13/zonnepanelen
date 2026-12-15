@@ -640,11 +640,17 @@ class ZonnepanelenPanel extends HTMLElement {
     const t = this._totalen?.dag;
     const prognose = this._prognoseDagen();
     const verwachtVandaag = prognose[0]?.kwh ?? null;
-    const status = this._rol("status");
-    const [statusNaam, statusKleur] = OMVORMER[status] || [status ? status.replace(/^I_STATUS_/, "").toLowerCase() : "Onbekend", "var(--secondary-text-color)"];
     const probleem = this._rol("probleem") === "on";
     const begrenzing = getal(this._rol("begrenzing"));
     const begrensd = begrenzing !== null && begrenzing < piek;
+    let status = this._rol("status");
+    // SolarEdge meldt "Production (Curtailed)" ook bij weinig licht (na het
+    // opstarten, aan het eind van de dag en kort elke tien minuten), zonder dat
+    // er een begrenzing geldt. Alleen met een begrenzing onder het piekvermogen
+    // is de omvormer echt begrensd.
+    const weinigLicht = status === "I_STATUS_THROTTLED" && !begrensd;
+    if (weinigLicht) status = s.pv > 0 ? "I_STATUS_MPPT" : "I_STATUS_STARTING";
+    const [statusNaam, statusKleur] = OMVORMER[status] || [status ? status.replace(/^I_STATUS_/, "").toLowerCase() : "Onbekend", "var(--secondary-text-color)"];
     const temp = getal(this._rol("temperatuur"));
     const dcV = getal(this._rol("dc_spanning"));
     const dcW = this._watt("dc_vermogen");
@@ -652,6 +658,7 @@ class ZonnepanelenPanel extends HTMLElement {
     const prijs = getal(this._rol("stroomprijs"));
 
     const reden = [
+      weinigLicht ? "weinig licht" : "",
       temp === null ? "" : `${fmt(temp, 0)} °C`,
       dcV === null ? "" : `DC ${fmt(dcV, 0)} V`,
       rendement === null ? "" : `rendement ${fmt(rendement, 1)}%`,
