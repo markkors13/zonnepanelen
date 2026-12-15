@@ -17,7 +17,7 @@ from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
@@ -26,9 +26,12 @@ from .const import (
     CONF_PIEKVERMOGEN,
     CONF_PROGNOSE,
     DOMAIN,
+    MINOR_VERSIE,
+    NIEUWE_ROLLEN,
     PANEEL_COMPONENT,
     PANEEL_STATISCH,
     PANEEL_URL,
+    STANDAARD_ENTITEITEN,
     STANDAARD_HOOFDZEKERING,
     STANDAARD_PIEKVERMOGEN,
 )
@@ -68,6 +71,23 @@ def ws_data(
         connection.send_error(msg["id"], "niet_geladen", "De Zonnepanelen-integratie is niet geladen")
         return
     connection.send_result(msg["id"], paneel_data(entries[0]))
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Nieuwe rollen krijgen de standaardentiteit, als die bestaat."""
+    if entry.version > 1:
+        return False
+    data = dict(entry.data)
+    for minor in range(entry.minor_version + 1, MINOR_VERSIE + 1):
+        for rol in NIEUWE_ROLLEN.get(minor, []):
+            standaard = STANDAARD_ENTITEITEN.get(rol)
+            if rol not in data and standaard and (
+                hass.states.get(standaard) is not None
+                or er.async_get(hass).async_get(standaard) is not None
+            ):
+                data[rol] = standaard
+    hass.config_entries.async_update_entry(entry, data=data, minor_version=MINOR_VERSIE)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

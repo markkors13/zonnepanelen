@@ -33,7 +33,11 @@
           "fase_stroom_2": "Phase L2 current (sensor, A)",
           "fase_stroom_3": "Phase L3 current (sensor, A)",
           "stroomprijs": "Electricity price (sensor)",
-          "prognose": "Solar forecast per day (today first)"
+          "prognose": "Solar forecast per day (today first)",
+          "auto_zon": "Laadplanner: solar charging power (sensor, W)",
+          "laadplanner": "Laadplanner: strategy (sensor)",
+          "zonnebuffer": "Warmtepomp: solar buffer (binary sensor)",
+          "warmtepomp_vermogen": "Heat pump: electrical power (sensor, W)"
         }
       }
     }
@@ -70,7 +74,11 @@
           "fase_stroom_2": "Phase L2 current (sensor, A)",
           "fase_stroom_3": "Phase L3 current (sensor, A)",
           "stroomprijs": "Electricity price (sensor)",
-          "prognose": "Solar forecast per day (today first)"
+          "prognose": "Solar forecast per day (today first)",
+          "auto_zon": "Laadplanner: solar charging power (sensor, W)",
+          "laadplanner": "Laadplanner: strategy (sensor)",
+          "zonnebuffer": "Warmtepomp: solar buffer (binary sensor)",
+          "warmtepomp_vermogen": "Heat pump: electrical power (sensor, W)"
         },
         "data_description": {
           "piekvermogen_w": "Full scale of the power meter in the panel.",

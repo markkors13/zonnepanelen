@@ -33,7 +33,11 @@
           "fase_stroom_2": "Fase L2 stroom (sensor, A)",
           "fase_stroom_3": "Fase L3 stroom (sensor, A)",
           "stroomprijs": "Stroomprijs (sensor)",
-          "prognose": "Zonneprognose per dag (vandaag eerst)"
+          "prognose": "Zonneprognose per dag (vandaag eerst)",
+          "auto_zon": "Laadplanner: laadvermogen zon (sensor, W)",
+          "laadplanner": "Laadplanner: strategie (sensor)",
+          "zonnebuffer": "Warmtepomp: zonnebuffer (binaire sensor)",
+          "warmtepomp_vermogen": "Warmtepomp: elektrisch vermogen (sensor, W)"
         }
       }
     }
@@ -70,7 +74,11 @@
           "fase_stroom_2": "Fase L2 stroom (sensor, A)",
           "fase_stroom_3": "Fase L3 stroom (sensor, A)",
           "stroomprijs": "Stroomprijs (sensor)",
-          "prognose": "Zonneprognose per dag (vandaag eerst)"
+          "prognose": "Zonneprognose per dag (vandaag eerst)",
+          "auto_zon": "Laadplanner: laadvermogen zon (sensor, W)",
+          "laadplanner": "Laadplanner: strategie (sensor)",
+          "zonnebuffer": "Warmtepomp: zonnebuffer (binaire sensor)",
+          "warmtepomp_vermogen": "Warmtepomp: elektrisch vermogen (sensor, W)"
         },
         "data_description": {
           "piekvermogen_w": "Volle schaal van de vermogensmeter in het paneel.",

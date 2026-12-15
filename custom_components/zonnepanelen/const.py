@@ -24,6 +24,11 @@ CONF_FASE_VERMOGEN = ("fase_vermogen_1", "fase_vermogen_2", "fase_vermogen_3")
 CONF_FASE_STROOM = ("fase_stroom_1", "fase_stroom_2", "fase_stroom_3")
 CONF_STROOMPRIJS = "stroomprijs"
 CONF_PROGNOSE = "prognose"
+# Waar het overschot heen gaat (Laadplanner en Warmtepomp), sinds 2026-12-15.
+CONF_AUTO_ZON = "auto_zon"
+CONF_LAADPLANNER = "laadplanner"
+CONF_ZONNEBUFFER = "zonnebuffer"
+CONF_WARMTEPOMP_VERMOGEN = "warmtepomp_vermogen"
 
 # (rol, domeinen, verplicht). Volgorde = volgorde in het formulier.
 ENTITEIT_VELDEN: list[tuple[str, list[str], bool]] = [
@@ -45,6 +50,10 @@ ENTITEIT_VELDEN: list[tuple[str, list[str], bool]] = [
     *((rol, ["sensor"], False) for rol in CONF_FASE_VERMOGEN),
     *((rol, ["sensor"], False) for rol in CONF_FASE_STROOM),
     (CONF_STROOMPRIJS, ["sensor"], False),
+    (CONF_AUTO_ZON, ["sensor"], False),
+    (CONF_LAADPLANNER, ["sensor"], False),
+    (CONF_ZONNEBUFFER, ["binary_sensor"], False),
+    (CONF_WARMTEPOMP_VERMOGEN, ["sensor"], False),
 ]
 
 # Standaardwaarden, gecontroleerd in Home Assistant op 2026-12-06.
@@ -71,6 +80,18 @@ STANDAARD_ENTITEITEN: dict[str, str] = {
     "fase_stroom_2": "sensor.electricity_meter_current_phase_l2",
     "fase_stroom_3": "sensor.electricity_meter_current_phase_l3",
     CONF_STROOMPRIJS: "sensor.totale_stroomprijs",
+    # Overschot, gecontroleerd op 2026-12-15.
+    CONF_AUTO_ZON: "sensor.laadplanner_laadvermogen_zon",
+    CONF_LAADPLANNER: "sensor.laadplanner_strategie",
+    CONF_ZONNEBUFFER: "binary_sensor.warmtepomp_zonnebuffer",
+    CONF_WARMTEPOMP_VERMOGEN: "sensor.ebusd_hmu00_rundataelectricpowerconsumption",
+}
+
+# Versie van de config entry. Per minor version de rollen die erbij kwamen;
+# de migratie vult ze met de standaard als die entiteit bestaat.
+MINOR_VERSIE = 2
+NIEUWE_ROLLEN: dict[int, list[str]] = {
+    2: [CONF_AUTO_ZON, CONF_LAADPLANNER, CONF_ZONNEBUFFER, CONF_WARMTEPOMP_VERMOGEN],
 }
 
 # Solcast: vandaag, morgen en dag 3 t/m 7 (in die volgorde).

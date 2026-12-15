@@ -53,6 +53,41 @@ const kwh = (waarde) => (getal(waarde) === null ? "–" : `${fmt(waarde, waarde 
 const euro = (waarde) => (getal(waarde) === null ? "–" : `€ ${fmt(waarde, 2)}`);
 const procent = (deel, geheel) => (getal(deel) === null || !geheel ? null : (deel / geheel) * 100);
 
+// Onder dit vermogen (W) telt een stroom niet mee: meetruis.
+const OVERSCHOT_DREMPEL = 50;
+// De auto laadt op zon vanaf 6 A op één fase (zie de Laadplanner).
+const AUTO_MIN_ZON_W = 1380;
+// Waarom de zonnebuffer de boiler nu niet opwarmt (reden uit de Warmtepomp).
+const BUFFER_WACHT = {
+  geen_overschot: "boiler wacht op genoeg overschot",
+  auto: "auto gaat voor op de boiler",
+  boiler_warm: "boiler is nog warm genoeg",
+  vandaag_al: "boiler had vandaag al een zonnebuffer",
+  legionellarun: "er loopt een legionellarun",
+  op_temperatuur: "boiler is op temperatuur",
+  max_duur: "zonnebuffer had zijn maximale duur",
+};
+
+// Waar gaat het zon-overschot (alles wat het huis zelf niet gebruikt) heen?
+// netW: + afname, − teruglevering. autoZonW: laadvermogen van de auto uit zon.
+// boilerW: vermogen van de warmtepomp, alleen meegeteld als de zonnebuffer loopt.
+// Wat de auto of boiler van het net haalt, telt niet als overschot.
+function overschotVerdeling({ pv, netW, autoZonW, buffer, boilerW }) {
+  if (netW === null || pv < OVERSCHOT_DREMPEL) return null;
+  const afname = Math.max(0, netW);
+  const auto = Math.max(0, autoZonW ?? 0);
+  // Het deel van de warmtepomp dat het net niet levert, komt uit zon.
+  const boiler = buffer ? Math.max(0, (boilerW ?? 0) - afname) : 0;
+  const net = Math.max(0, -netW);
+  const delen = [
+    ["auto", auto],
+    ["boiler", boiler],
+    ["net", net],
+  ].filter(([, w]) => w >= OVERSCHOT_DREMPEL);
+  const totaal = delen.reduce((som, [, w]) => som + w, 0);
+  return { totaal, delen };
+}
+
 // Werk `oud` bij naar `nieuw` zonder bestaande elementen te vervangen: alleen
 // teksten, attributen en ontbrekende/overtollige kinderen. Een element dat
 // tijdens een scrollgebaar (touchpad) verdwijnt, breekt dat gebaar af.
@@ -647,6 +682,7 @@ class ZonnepanelenPanel extends HTMLElement {
           ${begrensd ? `<span class="chip begrensd">begrensd op ${kw(begrenzing, 1)}</span>` : ""}
         </div>
         <p class="reden">${esc(reden)}</p>
+        ${this._overschot(s)}
       </section>
 
       ${this._huisVerdeling(s)}
@@ -694,6 +730,57 @@ class ZonnepanelenPanel extends HTMLElement {
         <text x="60" y="62" class="meter-getal">${fmt(pv / 1000, pv < 10_000 ? 2 : 1)}</text>
         <text x="60" y="82" class="meter-label">kW zon</text>
       </svg>`;
+  }
+
+  // Hoeveel zon er over is en waar het heen gaat: auto, boiler of net.
+  _overschot(s) {
+    const metAuto = Boolean(this._extern("auto_zon"));
+    const metBoiler = Boolean(this._extern("zonnebuffer"));
+    if (!metAuto && !metBoiler) return "";
+    const bufferSt = this._st(this._extern("zonnebuffer"));
+    const v = overschotVerdeling({
+      pv: s.pv,
+      netW: s.net,
+      autoZonW: this._watt("auto_zon"),
+      buffer: bufferSt?.state === "on",
+      boilerW: this._watt("warmtepomp_vermogen"),
+    });
+    if (!v) return "";
+    const KLEUR = { auto: "var(--zp-auto)", boiler: "var(--zp-boiler)", net: "var(--zp-terug)" };
+    const NAAM = { auto: "naar de auto", boiler: "naar de boiler", net: "terug aan het net" };
+    if (!v.delen.length) {
+      return `<div class="overschot"><div class="label">Overschot</div><div class="middel">Geen</div><p class="sub">Het huis gebruikt alle zonnestroom zelf.</p></div>`;
+    }
+    const balk = v.delen
+      .map(([deel, w]) => `<span style="width:${(w / v.totaal) * 100}%;background:${KLEUR[deel]}"></span>`)
+      .join("");
+    const legenda = v.delen
+      .map(([deel, w]) => `<span><i style="background:${KLEUR[deel]}"></i>${NAAM[deel]} ${kw(w, 1)}</span>`)
+      .join("");
+    // Gaat er overschot naar het net, zeg dan waarom niet naar auto of boiler.
+    const net = v.delen.find(([deel]) => deel === "net")?.[1] ?? 0;
+    const waarom = [];
+    if (net) {
+      const naarAuto = v.delen.some(([deel]) => deel === "auto");
+      if (metAuto && !naarAuto) {
+        const lp = this._st(this._extern("laadplanner"))?.attributes || {};
+        if (lp.auto_aangesloten === false) waarom.push("auto niet aangesloten");
+        else if (net < AUTO_MIN_ZON_W) waarom.push(`te weinig voor de auto (vanaf ${kw(AUTO_MIN_ZON_W, 1)})`);
+        else waarom.push("auto laadt niet");
+      }
+      if (metBoiler && bufferSt?.state !== "on") {
+        const a = bufferSt?.attributes || {};
+        if (a.aan === false) waarom.push("zonnebuffer staat uit");
+        else if (BUFFER_WACHT[a.reden]) waarom.push(BUFFER_WACHT[a.reden]);
+      }
+    }
+    return `<div class="overschot">
+      <div class="label">Overschot</div>
+      <div class="middel">${kw(v.totaal, 1)}</div>
+      <div class="splits">${balk}</div>
+      <div class="legenda">${legenda}</div>
+      ${waarom.length ? `<p class="sub">Naar het net: ${esc(waarom.join(" · "))}.</p>` : ""}
+    </div>`;
   }
 
   // Hoe het huis nu gevoed wordt: zon en net.
@@ -1200,6 +1287,8 @@ const CSS = `
     --zp-terug: #7cb342;
     --zp-afname: #f57c00;
     --zp-huis: #7e57c2;
+    --zp-auto: #26a69a;
+    --zp-boiler: #ff9800;
     --zp-doel: #f57c00;
     --zp-groen: var(--success-color, #2fb46e);
     --zp-rand: var(--divider-color, rgba(127,127,127,.25));
@@ -1292,6 +1381,7 @@ const CSS = `
   .raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
   .raster.twee { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
   .tegel { background: var(--zp-kaart); border: 1px solid var(--zp-rand); border-radius: var(--ha-card-border-radius, 12px); padding: 12px 14px; }
+  .overschot { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--zp-rand); }
   .splits { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--zp-rand); margin-top: 8px; }
 
   .fase { margin-top: 10px; }

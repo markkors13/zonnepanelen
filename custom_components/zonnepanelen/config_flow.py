@@ -21,6 +21,7 @@ from .const import (
     CONF_PROGNOSE,
     DOMAIN,
     ENTITEIT_VELDEN,
+    MINOR_VERSIE,
     STANDAARD_ENTITEITEN,
     STANDAARD_HOOFDZEKERING,
     STANDAARD_PIEKVERMOGEN,
@@ -77,6 +78,7 @@ def _standaard(hass: HomeAssistant) -> dict[str, Any]:
 
 class ZonnepanelenConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
+    MINOR_VERSION = MINOR_VERSIE
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if self._async_current_entries():
