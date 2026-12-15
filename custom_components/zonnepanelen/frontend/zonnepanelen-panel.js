@@ -58,8 +58,10 @@ const OVERSCHOT_DREMPEL = 50;
 // De auto laadt op zon vanaf 6 A op één fase (zie de Laadplanner).
 const AUTO_MIN_ZON_W = 1380;
 // Waarom de zonnebuffer de boiler nu niet opwarmt (reden uit de Warmtepomp).
+// Een functie krijgt de attributen van de zonnebuffer (wacht_min: wachttijd).
 const BUFFER_WACHT = {
-  geen_overschot: "wacht tot er 10 minuten genoeg overschot is",
+  geen_overschot: (a) =>
+    a.wacht_min ? `wacht tot er ${a.wacht_min} minuten genoeg overschot is` : "wacht tot er lang genoeg overschot is",
   auto_laadt: "te weinig overschot, dus het gaat naar de auto",
   auto: "de auto gaat voor tot zijn vertrekdoel",
   boiler_warm: "de boiler is nog warm genoeg",
@@ -778,7 +780,10 @@ class ZonnepanelenPanel extends HTMLElement {
     if (metBoiler && bufferSt?.state !== "on") {
       const a = bufferSt?.attributes || {};
       if (a.aan === false) waarom.push("Niet naar de boiler: de zonnebuffer staat uit.");
-      else if (BUFFER_WACHT[a.reden]) waarom.push(`Niet naar de boiler: ${BUFFER_WACHT[a.reden]}.`);
+      else if (BUFFER_WACHT[a.reden]) {
+        const tekst = BUFFER_WACHT[a.reden];
+        waarom.push(`Niet naar de boiler: ${typeof tekst === "function" ? tekst(a) : tekst}.`);
+      }
     }
     return `<div class="overschot">
       <div class="label">Overschot</div>
