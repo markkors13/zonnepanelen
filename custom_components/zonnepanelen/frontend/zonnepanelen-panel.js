@@ -59,13 +59,14 @@ const OVERSCHOT_DREMPEL = 50;
 const AUTO_MIN_ZON_W = 1380;
 // Waarom de zonnebuffer de boiler nu niet opwarmt (reden uit de Warmtepomp).
 const BUFFER_WACHT = {
-  geen_overschot: "boiler wacht op genoeg overschot",
-  auto: "auto gaat voor op de boiler",
-  boiler_warm: "boiler is nog warm genoeg",
-  vandaag_al: "boiler had vandaag al een zonnebuffer",
+  geen_overschot: "wacht tot er 10 minuten genoeg overschot is",
+  auto_laadt: "te weinig overschot, dus het gaat naar de auto",
+  auto: "de auto gaat voor tot zijn vertrekdoel",
+  boiler_warm: "de boiler is nog warm genoeg",
+  vandaag_al: "de zonnebuffer heeft vandaag al gedraaid",
   legionellarun: "er loopt een legionellarun",
-  op_temperatuur: "boiler is op temperatuur",
-  max_duur: "zonnebuffer had zijn maximale duur",
+  op_temperatuur: "de boiler is op temperatuur",
+  max_duur: "de zonnebuffer had zijn maximale duur",
 };
 
 // Waar gaat het zon-overschot (alles wat het huis zelf niet gebruikt) heen?
@@ -757,29 +758,27 @@ class ZonnepanelenPanel extends HTMLElement {
     const legenda = v.delen
       .map(([deel, w]) => `<span><i style="background:${KLEUR[deel]}"></i>${NAAM[deel]} ${kw(w, 1)}</span>`)
       .join("");
-    // Gaat er overschot naar het net, zeg dan waarom niet naar auto of boiler.
+    // Waarom niet naar de auto (alleen als er iets naar het net gaat) en
+    // waarom niet naar de boiler.
     const net = v.delen.find(([deel]) => deel === "net")?.[1] ?? 0;
     const waarom = [];
-    if (net) {
-      const naarAuto = v.delen.some(([deel]) => deel === "auto");
-      if (metAuto && !naarAuto) {
-        const lp = this._st(this._extern("laadplanner"))?.attributes || {};
-        if (lp.auto_aangesloten === false) waarom.push("auto niet aangesloten");
-        else if (net < AUTO_MIN_ZON_W) waarom.push(`te weinig voor de auto (vanaf ${kw(AUTO_MIN_ZON_W, 1)})`);
-        else waarom.push("auto laadt niet");
-      }
-      if (metBoiler && bufferSt?.state !== "on") {
-        const a = bufferSt?.attributes || {};
-        if (a.aan === false) waarom.push("zonnebuffer staat uit");
-        else if (BUFFER_WACHT[a.reden]) waarom.push(BUFFER_WACHT[a.reden]);
-      }
+    if (net && metAuto && !v.delen.some(([deel]) => deel === "auto")) {
+      const lp = this._st(this._extern("laadplanner"))?.attributes || {};
+      if (lp.auto_aangesloten === false) waarom.push("Niet naar de auto: die is niet aangesloten.");
+      else if (net < AUTO_MIN_ZON_W) waarom.push(`Niet naar de auto: te weinig (vanaf ${kw(AUTO_MIN_ZON_W, 1)}).`);
+      else waarom.push("Niet naar de auto: die laadt niet.");
+    }
+    if (metBoiler && bufferSt?.state !== "on") {
+      const a = bufferSt?.attributes || {};
+      if (a.aan === false) waarom.push("Niet naar de boiler: de zonnebuffer staat uit.");
+      else if (BUFFER_WACHT[a.reden]) waarom.push(`Niet naar de boiler: ${BUFFER_WACHT[a.reden]}.`);
     }
     return `<div class="overschot">
       <div class="label">Overschot</div>
       <div class="middel">${kw(v.totaal, 1)}</div>
       <div class="splits">${balk}</div>
       <div class="legenda">${legenda}</div>
-      ${waarom.length ? `<p class="sub">Naar het net: ${esc(waarom.join(" · "))}.</p>` : ""}
+      ${waarom.map((regel) => `<p class="sub">${esc(regel)}</p>`).join("")}
     </div>`;
   }
 
