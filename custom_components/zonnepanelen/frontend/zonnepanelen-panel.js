@@ -845,14 +845,16 @@ class ZonnepanelenPanel extends HTMLElement {
     const H = W < 500 ? 180 : 220;
     const m = { l: 36, r: 12, t: 12, b: 24 };
     const xt = (t) => m.l + ((Math.max(t0, Math.min(t1, t)) - t0) / (t1 - t0)) * (W - m.l - m.r);
-    const max = Math.max(500, ...detail.map((p) => p.hoog), ...gemeten.map((p) => p.v));
-    const schaal = Math.ceil(max / 500) * 500;
+    // Y-as mee met het vermogen (ook op een donkere dag), in ronde stappen.
+    const max = Math.max(100, ...detail.map((p) => p.hoog), ...gemeten.map((p) => p.v));
+    const kwart = [25, 50, 100, 250, 500, 750, 1000, 1250, 1500, 2000, 2500].find((s) => max / s <= 4) || 5000;
+    const schaal = 4 * kwart;
     const y = (w) => m.t + (1 - w / schaal) * (H - m.t - m.b);
     const delen = [];
     for (let i = 0; i <= 4; i++) {
       const w = (schaal * i) / 4;
       delen.push(`<line x1="${m.l}" x2="${W - m.r}" y1="${y(w)}" y2="${y(w)}" class="raster-lijn"/>`);
-      if (i % 2 === 0) delen.push(`<text x="${m.l - 5}" y="${y(w) + 4}" class="as as-l">${fmt(w / 1000, schaal < 2000 ? 1 : 0)}</text>`);
+      if (i % 2 === 0) delen.push(`<text x="${m.l - 5}" y="${y(w) + 4}" class="as as-l">${fmt(w / 1000, schaal < 400 ? 2 : schaal < 2000 ? 1 : 0)}</text>`);
     }
     // Bandbreedte en verwachting: Solcast geeft het gemiddelde per half uur.
     if (detail.length) {
@@ -1230,16 +1232,17 @@ class ZonnepanelenPanel extends HTMLElement {
     const t0 = h.van;
     const t1 = h.tot;
     const xt = (t) => m.l + ((Math.max(t0, Math.min(t1, t)) - t0) / (t1 - t0)) * (W - m.l - m.r);
-    const boven = Math.max(1000, ...n.map((p) => p.v), ...z.map((p) => p.v));
+    // Y-as mee met het vermogen; vanaf 0 (of lager bij teruglevering).
+    const boven = Math.max(100, ...n.map((p) => p.v), ...z.map((p) => p.v));
     const onder = Math.min(0, ...n.map((p) => p.v));
-    const stap = 1000 * Math.max(1, Math.ceil((boven - onder) / 4000));
+    const stap = [50, 100, 200, 500, 1000, 2000].find((s) => (boven - onder) / s <= 4) || 5000;
     const hi = Math.ceil(boven / stap) * stap;
     const lo = Math.floor(onder / stap) * stap;
     const y = (w) => m.t + (1 - (w - lo) / (hi - lo)) * (H - m.t - m.b);
     const delen = [];
     for (let w = lo; w <= hi; w += stap) {
       delen.push(`<line x1="${m.l}" x2="${W - m.r}" y1="${y(w)}" y2="${y(w)}" class="${w === 0 ? "nul-lijn" : "raster-lijn"}"/>`);
-      delen.push(`<text x="${m.l - 5}" y="${y(w) + 4}" class="as as-l">${fmt(w / 1000)}</text>`);
+      delen.push(`<text x="${m.l - 5}" y="${y(w) + 4}" class="as as-l">${fmt(w / 1000, stap < 100 ? 2 : stap < 1000 ? 1 : 0)}</text>`);
     }
     // Trappen per meting, apart gekleurd boven en onder nul.
     const trap = (reeks, filter) => {
