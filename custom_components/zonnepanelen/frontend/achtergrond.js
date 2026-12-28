@@ -27,7 +27,8 @@ const boom=(x,y,s,a,b)=>`<g transform="translate(${x} ${y}) scale(${s})">${R(-5,
 
 // -- tekening (d: donker) ---------------------------------------------------
 
-function teken(d) {const sx=528,sy=d?172:136;const st=d?'#74392f':'#a9513f',sv=d?'#642f27':'#964434',dak=d?'#2b303a':'#4d5660',dl=d?'#3c434f':'#66717c',wit=d?'#d8cfc9':'#fbfbf8',gl=d?'#ffd27a':'#7f97a5',gr=d?'#2f4a33':'#4f8344',g2=d?'#3d5e40':'#6da05c';
+// De zon staat rechts van het huis: aan de kant van de panelen.
+function teken(d) {const sx=932,sy=d?148:122;const st=d?'#74392f':'#a9513f',sv=d?'#642f27':'#964434',dak=d?'#2b303a':'#4d5660',dl=d?'#3c434f':'#66717c',wit=d?'#d8cfc9':'#fbfbf8',gl=d?'#ffd27a':'#7f97a5',gr=d?'#2f4a33':'#4f8344',g2=d?'#3d5e40':'#6da05c';
  const LL=[[370,535],[432,632],[500,742],[568,865]],RR=[[838,745],[893,812],[952,886],[1012,968]];
  const cum=[0];for(let i=0,w=1;i<8;i++,w*=.83)cum.push(cum[i]+w);const U=cum.map(x=>x/cum[8]);
  const pt=(u,i)=>[LL[i][0]+(RR[i][0]-LL[i][0])*u,LL[i][1]+(RR[i][1]-LL[i][1])*u].map(v=>v.toFixed(1)).join(' ');
@@ -36,7 +37,7 @@ function teken(d) {const sx=528,sy=d?172:136;const st=d?'#74392f':'#a9513f',sv=d
  const raam=(x,y,w,h)=>R(x-7,y-7,w+14,h+14,wit)+R(x,y,w,h,gl)+R(x+w/2-3,y,6,h,wit);
  return C(sx,sy,132,'#ffe08a','opacity=".18"')+C(sx,sy,92,'#ffe08a','opacity=".3"')+C(sx,sy,54,d?'#ffcf5c':'#ffc928')
  +(d?'':rep(16,i=>`<rect x="${sx-3}" y="${sy-90}" width="6" height="${i%2?16:25}" rx="3" fill="#ffc928" transform="rotate(${i*22.5} ${sx} ${sy})"></rect>`))
- +[[140,120,1],[320,170,.7],[1070,100,.8]].map(([x,y,k])=>`<g transform="translate(${x} ${y}) scale(${k})" opacity="${d?.35:.9}">${P('M-60 20C-74 20 -74 -2 -56 -2C-54 -24 -22 -28 -14 -12C0 -26 26 -16 24 0C46 -4 52 20 36 20Z',d?'#ffb98a':'#fff')}</g>`).join('')
+ +[[140,120,1],[320,170,.7],[535,112,.7]].map(([x,y,k])=>`<g transform="translate(${x} ${y}) scale(${k})" opacity="${d?.35:.9}">${P('M-60 20C-74 20 -74 -2 -56 -2C-54 -24 -22 -28 -14 -12C0 -26 26 -16 24 0C46 -4 52 20 36 20Z',d?'#ffb98a':'#fff')}</g>`).join('')
  +P('M-10 246C160 222 300 250 660 240S1000 232 1190 244V300H-10Z',d?'#4c2a35':'#9cc27a')
  +boom(1095,282,1.1,gr,g2)+boom(90,272,.9,gr,g2)
  +P('M-10 268C300 258 700 272 1190 268V540H-10Z',d?'#33231d':'#c3cf92')

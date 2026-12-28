@@ -8,7 +8,8 @@
  */
 
 // Zelfde ?v= als dit bestand, zodat een update ook de achtergrond ververst.
-const ACHTERGROND = import(`./achtergrond.js${new URL(import.meta.url).search}`);
+// De hash in ?v= gaat alleen over dit bestand: hoog a= op als achtergrond.js wijzigt.
+const ACHTERGROND = import(`./achtergrond.js${new URL(import.meta.url).search || "?"}&a=2`);
 
 const TABS = [
   ["nu", "Nu"],
