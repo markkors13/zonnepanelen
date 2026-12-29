@@ -7,10 +7,6 @@
  * grafieken en totalen uit de geschiedenis en statistieken van HA.
  */
 
-// Zelfde ?v= als dit bestand, zodat een update ook de achtergrond ververst.
-// De hash in ?v= gaat alleen over dit bestand: hoog a= op als achtergrond.js wijzigt.
-const ACHTERGROND = import(`./achtergrond.js${new URL(import.meta.url).search || "?"}&a=3`);
-
 const TABS = [
   ["nu", "Nu"],
   ["opbrengst", "Opbrengst"],
@@ -50,7 +46,32 @@ const getal = (waarde) => {
 const fmt = (waarde, decimalen = 0) => {
   const n = getal(waarde);
   if (n === null) return "–";
-  return n.toLocaleString("nl-NL", { minimumFractionDigits: decimalen, maximumFractionDigits: decimalen });
+  const tekst = n.toLocaleString("nl-NL", { minimumFractionDigits: decimalen, maximumFractionDigits: decimalen });
+  // Afgerond op nul: geen minteken ("-0,0").
+  return /^-[0,]+$/.test(tekst) ? tekst.slice(1) : tekst;
+};
+
+// Y-as van een grafiek: ronde stappen vanaf 0, een getal bij elke rasterlijn en
+// de eenheid erboven. In elk paneel hetzelfde.
+const asStap = (bereik, lijnen = 4) => {
+  const macht = 10 ** Math.floor(Math.log10(bereik / lijnen));
+  return [1, 2, 5, 10].map((f) => f * macht).find((s) => bereik / s <= lijnen + 1e-9);
+};
+const asSchaal = (max) => {
+  const stap = asStap(max);
+  const aantal = Math.max(1, Math.ceil(max / stap - 1e-9));
+  return { stap, aantal, boven: aantal * stap };
+};
+const asTekst = (v, stap) => fmt(v, Math.max(0, -Math.floor(Math.log10(stap) + 1e-9)));
+const yAs = ({ stap, aantal }, y, W, m, eenheid) => {
+  const delen = [];
+  for (let i = 0; i <= aantal; i++) {
+    const yy = y(i * stap);
+    delen.push(`<line x1="${m.l}" x2="${W - m.r}" y1="${yy}" y2="${yy}" class="${i ? "raster-lijn" : "nul-lijn"}"/>`);
+    delen.push(`<text x="${m.l - 5}" y="${yy + 4}" class="as as-l">${asTekst(i * stap, stap)}</text>`);
+  }
+  delen.push(`<text x="${m.l - 5}" y="${m.t - 10}" class="as as-l">${eenheid}</text>`);
+  return delen.join("");
 };
 const kw = (w, decimalen = 2) => (getal(w) === null ? "–" : `${fmt(w / 1000, decimalen)} kW`);
 const kwh = (waarde) => (getal(waarde) === null ? "–" : `${fmt(waarde, waarde < 10 ? 1 : 0)} kWh`);
@@ -189,7 +210,6 @@ class ZonnepanelenPanel extends HTMLElement {
   set hass(hass) {
     const eerste = !this._hass;
     this._hass = hass;
-    this._achtergrond?.zetDonker(Boolean(hass.themes?.darkMode));
     if (this._menu) this._menu.hass = hass;
     if (eerste) {
       this._bouw();
@@ -256,10 +276,6 @@ class ZonnepanelenPanel extends HTMLElement {
     this._main = root.querySelector("main");
     this._scroll = root.querySelector(".scroll");
     this._tabs = root.querySelector(".tabs");
-    ACHTERGROND.then(({ Achtergrond }) => {
-      this._achtergrond = new Achtergrond(this);
-      this._achtergrond.zetDonker(Boolean(this._hass.themes?.darkMode));
-    }).catch((fout) => console.warn("Achtergrond niet geladen", fout));
     if (customElements.get("ha-menu-button")) {
       this._menu = document.createElement("ha-menu-button");
       this._menu.hass = this._hass;
@@ -268,6 +284,8 @@ class ZonnepanelenPanel extends HTMLElement {
       root.querySelector(".menu").appendChild(this._menu);
     }
     root.addEventListener("click", (ev) => this._klik(ev));
+    // Zonder luisteraar op touchstart toont Safari (iOS) geen :active.
+    root.addEventListener("touchstart", () => {}, { passive: true });
     root.addEventListener("pointermove", (ev) => this._tip(ev));
     root.addEventListener("pointerdown", (ev) => this._tip(ev));
     root.addEventListener("pointerout", (ev) => {
@@ -855,19 +873,13 @@ class ZonnepanelenPanel extends HTMLElement {
     const t1 = zon.length ? Math.min(dag0 + DAG, Math.max(...zon) + UUR + 30 * 60_000) : dag0 + 18 * UUR;
     const W = Math.max(280, Math.round(breedte));
     const H = W < 500 ? 180 : 220;
-    const m = { l: 36, r: 12, t: 12, b: 24 };
+    const m = { l: 36, r: 12, t: 20, b: 24 };
     const xt = (t) => m.l + ((Math.max(t0, Math.min(t1, t)) - t0) / (t1 - t0)) * (W - m.l - m.r);
     // Y-as mee met het vermogen (ook op een donkere dag), in ronde stappen.
     const max = Math.max(100, ...detail.map((p) => p.hoog), ...gemeten.map((p) => p.v));
-    const kwart = [25, 50, 100, 250, 500, 750, 1000, 1250, 1500, 2000, 2500].find((s) => max / s <= 4) || 5000;
-    const schaal = 4 * kwart;
-    const y = (w) => m.t + (1 - w / schaal) * (H - m.t - m.b);
-    const delen = [];
-    for (let i = 0; i <= 4; i++) {
-      const w = (schaal * i) / 4;
-      delen.push(`<line x1="${m.l}" x2="${W - m.r}" y1="${y(w)}" y2="${y(w)}" class="raster-lijn"/>`);
-      if (i % 2 === 0) delen.push(`<text x="${m.l - 5}" y="${y(w) + 4}" class="as as-l">${fmt(w / 1000, schaal < 400 ? 2 : schaal < 2000 ? 1 : 0)}</text>`);
-    }
+    const as = asSchaal(max / 1000);
+    const y = (w) => m.t + (1 - w / 1000 / as.boven) * (H - m.t - m.b);
+    const delen = [yAs(as, (k) => y(k * 1000), W, m, "kW")];
     // Bandbreedte en verwachting: Solcast geeft het gemiddelde per half uur.
     if (detail.length) {
       const midden = (p) => p.t + 15 * 60_000;
@@ -887,7 +899,6 @@ class ZonnepanelenPanel extends HTMLElement {
     }
     const nu = Date.now();
     if (nu > t0 && nu < t1) delen.push(`<line x1="${xt(nu)}" x2="${xt(nu)}" y1="${m.t}" y2="${H - m.b}" class="nu-lijn"/>`);
-    delen.push(`<text x="${m.l - 5}" y="${m.t - 2}" class="as as-l">kW</text>`);
     delen.push(this._tijdas(W, H, m, t0, t1, xt));
     const svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Zonnevermogen vandaag, gemeten en verwacht">${delen.join("")}</svg>`;
     // Tooltip: gemeten en verwacht vermogen op het tijdstip onder de muis.
@@ -921,12 +932,12 @@ class ZonnepanelenPanel extends HTMLElement {
     if (!dagen.length) return '<p class="sub">Geen zonneprognose gekoppeld.</p>';
     const W = Math.max(280, Math.round(breedte));
     const H = 170;
-    const m = { l: 8, r: 8, t: 22, b: 22 };
-    const max = Math.max(1, ...dagen.map((d) => d.hoog ?? d.kwh));
+    const m = { l: 36, r: 8, t: 20, b: 22 };
+    const as = asSchaal(Math.max(1, ...dagen.map((d) => d.hoog ?? d.kwh)));
     const kolom = (W - m.l - m.r) / dagen.length;
     const balk = Math.max(10, kolom * 0.56);
-    const y = (k) => m.t + (1 - k / max) * (H - m.t - m.b);
-    const delen = [];
+    const y = (k) => m.t + (1 - k / as.boven) * (H - m.t - m.b);
+    const delen = [yAs(as, y, W, m, "kWh")];
     dagen.forEach((d, i) => {
       const x = m.l + i * kolom + (kolom - balk) / 2;
       const midden = x + balk / 2;
@@ -1092,13 +1103,13 @@ class ZonnepanelenPanel extends HTMLElement {
     if (!rijen.length) return '<p class="sub">Geen statistieken in deze periode.</p>';
     const W = Math.max(280, Math.round(breedte));
     const H = 180;
-    const m = { l: 8, r: 8, t: 18, b: 22 };
-    const max = Math.max(0.5, ...rijen.map((r) => r.pv), ...[...spook.values()].filter(Boolean));
+    const m = { l: 36, r: 8, t: 20, b: 22 };
+    const as = asSchaal(Math.max(0.5, ...rijen.map((r) => r.pv), ...[...spook.values()].filter(Boolean)));
     const kolom = (W - m.l - m.r) / rijen.length;
     const balk = Math.max(3, kolom * (rijen.length > 24 ? 0.7 : 0.62));
-    const hoogte = (k) => (k / max) * (H - m.t - m.b);
+    const hoogte = (k) => (k / as.boven) * (H - m.t - m.b);
     const basis = H - m.b;
-    const delen = [];
+    const delen = [yAs(as, (k) => basis - hoogte(k), W, m, "kWh")];
     const labelElke = rijen.length > 24 ? (W < 500 ? 6 : 3) : rijen.length > 12 && W < 500 ? 2 : 1;
     rijen.forEach((r, i) => {
       const x = m.l + i * kolom + (kolom - balk) / 2;
@@ -1240,7 +1251,7 @@ class ZonnepanelenPanel extends HTMLElement {
     const z = kwSchaal("pv_vermogen", pv);
     const W = Math.max(280, Math.round(breedte));
     const H = W < 500 ? 200 : 240;
-    const m = { l: 36, r: 12, t: 12, b: 24 };
+    const m = { l: 36, r: 12, t: 20, b: 24 };
     const t0 = h.van;
     const t1 = h.tot;
     const xt = (t) => m.l + ((Math.max(t0, Math.min(t1, t)) - t0) / (t1 - t0)) * (W - m.l - m.r);
@@ -1274,7 +1285,7 @@ class ZonnepanelenPanel extends HTMLElement {
       const pad = punten.map((p, i) => `${i ? "L" : "M"}${xt(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
       delen.push(`<path d="${pad}" class="lijn" style="stroke:var(--zp-zon)"/>`);
     }
-    delen.push(`<text x="${m.l - 5}" y="${m.t - 2}" class="as as-l">kW</text>`);
+    delen.push(`<text x="${m.l - 5}" y="${m.t - 10}" class="as as-l">kW</text>`);
     delen.push(this._tijdas(W, H, m, t0, t1, xt));
     const svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Netvermogen en zon, afgelopen 24 uur">${delen.join("")}</svg>`;
     // Tooltip: netvermogen (afname of teruglevering) en zon op dat moment.
@@ -1317,6 +1328,9 @@ const CSS = `
     --zp-boiler: #ff9800;
     --zp-doel: #f57c00;
     --zp-groen: var(--success-color, #2fb46e);
+    /* Donkerder groen: witte tekst erop haalt een contrast van 4,5:1. */
+    --zp-groen-vol: color-mix(in srgb, var(--zp-groen) 78%, #000);
+    --zp-link: color-mix(in srgb, var(--primary-color) 60%, var(--primary-text-color));
     --zp-rand: var(--divider-color, rgba(127,127,127,.25));
     --zp-kaart: var(--card-background-color, var(--ha-card-background, #fff));
     display: flex;
@@ -1329,8 +1343,10 @@ const CSS = `
     color: var(--primary-text-color);
     font-family: var(--paper-font-body1_-_font-family, Roboto, system-ui, sans-serif);
     -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
   }
   * { box-sizing: border-box; }
+  button:active:not(:disabled) { opacity: .6; }
   .kop {
     flex: none;
     display: flex; align-items: center; gap: 4px;
@@ -1354,11 +1370,12 @@ const CSS = `
     background: var(--zp-kaart); color: var(--primary-text-color);
     font: inherit; font-size: 14px; cursor: pointer; padding: 0 6px;
   }
-  .tabs button.actief { background: var(--zp-groen); border-color: var(--zp-groen); color: #fff; font-weight: 500; }
+  .tabs button.actief { background: var(--zp-groen-vol); border-color: var(--zp-groen-vol); color: #fff; font-weight: 500; }
   main {
     max-width: 960px; margin: 0 auto;
     padding: 12px 12px calc(24px + env(safe-area-inset-bottom));
     display: grid; gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
   }
   h2 { font-size: 16px; font-weight: 500; margin: 0 0 8px; }
   .kaart {
@@ -1388,9 +1405,9 @@ const CSS = `
     display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 10px;
     background: color-mix(in srgb, var(--secondary-text-color) 15%, transparent); color: var(--secondary-text-color);
   }
-  .chip.goed { background: color-mix(in srgb, var(--zp-groen) 18%, transparent); color: var(--zp-groen); }
+  .chip.goed { background: color-mix(in srgb, var(--zp-groen) 18%, transparent); color: color-mix(in srgb, var(--zp-groen) 60%, var(--primary-text-color)); }
   .chip.waarschuwing { background: color-mix(in srgb, var(--warning-color, #e6a100) 20%, transparent); color: var(--warning-color, #b07800); }
-  .chip.begrensd { background: color-mix(in srgb, var(--zp-doel) 18%, transparent); color: var(--zp-doel); }
+  .chip.begrensd { background: color-mix(in srgb, var(--zp-doel) 18%, transparent); color: color-mix(in srgb, var(--zp-doel) 60%, var(--primary-text-color)); }
   .stip { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 
   .held { display: grid; grid-template-columns: minmax(120px, 160px) 1fr; gap: 16px; align-items: center; }
@@ -1429,14 +1446,14 @@ const CSS = `
   .knop, .segment button, .link { -webkit-tap-highlight-color: transparent; }
   .knop {
     min-height: 44px; padding: 0 18px; border-radius: 22px; border: none;
-    background: var(--zp-groen); color: #fff; font: inherit; font-weight: 500; cursor: pointer;
+    background: var(--zp-groen-vol); color: #fff; font: inherit; font-weight: 500; cursor: pointer;
   }
   .knop.klein { min-height: 36px; padding: 0 14px; font-size: 14px; }
-  .knop.licht { background: transparent; color: var(--zp-groen); border: 1px solid var(--zp-groen); }
+  .knop.licht { background: transparent; color: color-mix(in srgb, var(--zp-groen) 60%, var(--primary-text-color)); border: 1px solid var(--zp-groen); }
   .knop:disabled { opacity: .5; cursor: default; }
   .knoppen { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
   .knoppen:empty { display: none; }
-  .link { background: none; border: none; color: var(--primary-color); font: inherit; text-decoration: underline; cursor: pointer; }
+  .link { background: none; border: none; color: var(--zp-link); font: inherit; text-decoration: underline; cursor: pointer; }
 
   .grafiek { width: 100%; overflow: hidden; }
   .grafiek:has(.tipvak) { overflow: visible; }
@@ -1493,7 +1510,7 @@ const CSS = `
   .segment { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--zp-rand); border-radius: 22px; overflow: hidden; }
   .segment.vier { grid-template-columns: repeat(4, 1fr); background: var(--zp-kaart); }
   .segment button { min-height: 40px; border: none; background: transparent; color: var(--primary-text-color); font: inherit; font-size: 14px; cursor: pointer; padding: 0 4px; }
-  .segment button.actief { background: var(--zp-groen); color: #fff; }
+  .segment button.actief { background: var(--zp-groen-vol); color: #fff; }
 
   @media (min-width: 700px) {
     main { padding: 8px 24px 32px; gap: 16px; }
