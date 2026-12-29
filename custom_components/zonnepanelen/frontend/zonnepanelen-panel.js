@@ -1329,7 +1329,8 @@ const CSS = `
     --zp-doel: #f57c00;
     --zp-groen: var(--success-color, #2fb46e);
     /* Donkerder groen: witte tekst erop haalt een contrast van 4,5:1. */
-    --zp-groen-vol: color-mix(in srgb, var(--zp-groen) 78%, #000);
+    --zp-groen-vol: var(--paneel-knop-kleur, color-mix(in srgb, var(--zp-groen) 78%, #000));
+    --zp-op-groen: var(--paneel-knop-tekst, #fff);
     --zp-link: color-mix(in srgb, var(--primary-color) 60%, var(--primary-text-color));
     --zp-rand: var(--divider-color, rgba(127,127,127,.25));
     --zp-kaart: var(--card-background-color, var(--ha-card-background, #fff));
@@ -1370,7 +1371,7 @@ const CSS = `
     background: var(--zp-kaart); color: var(--primary-text-color);
     font: inherit; font-size: 14px; cursor: pointer; padding: 0 6px;
   }
-  .tabs button.actief { background: var(--zp-groen-vol); border-color: var(--zp-groen-vol); color: #fff; font-weight: 500; }
+  .tabs button.actief { background: var(--zp-groen-vol); border-color: var(--zp-groen-vol); color: var(--zp-op-groen); font-weight: 500; }
   main {
     max-width: 960px; margin: 0 auto;
     padding: 12px 12px calc(24px + env(safe-area-inset-bottom));
@@ -1446,7 +1447,7 @@ const CSS = `
   .knop, .segment button, .link { -webkit-tap-highlight-color: transparent; }
   .knop {
     min-height: 44px; padding: 0 18px; border-radius: 22px; border: none;
-    background: var(--zp-groen-vol); color: #fff; font: inherit; font-weight: 500; cursor: pointer;
+    background: var(--zp-groen-vol); color: var(--zp-op-groen); font: inherit; font-weight: 500; cursor: pointer;
   }
   .knop.klein { min-height: 36px; padding: 0 14px; font-size: 14px; }
   .knop.licht { background: transparent; color: color-mix(in srgb, var(--zp-groen) 60%, var(--primary-text-color)); border: 1px solid var(--zp-groen); }
@@ -1510,7 +1511,7 @@ const CSS = `
   .segment { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--zp-rand); border-radius: 22px; overflow: hidden; }
   .segment.vier { grid-template-columns: repeat(4, 1fr); background: var(--zp-kaart); }
   .segment button { min-height: 40px; border: none; background: transparent; color: var(--primary-text-color); font: inherit; font-size: 14px; cursor: pointer; padding: 0 4px; }
-  .segment button.actief { background: var(--zp-groen-vol); color: #fff; }
+  .segment button.actief { background: var(--zp-groen-vol); color: var(--zp-op-groen); }
 
   @media (min-width: 700px) {
     main { padding: 8px 24px 32px; gap: 16px; }
