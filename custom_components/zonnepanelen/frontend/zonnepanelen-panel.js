@@ -663,6 +663,15 @@ class ZonnepanelenPanel extends HTMLElement {
     return { pv, net, huis, terug, afname, zonNaarHuis };
   }
 
+  // Waarde van de zonnestroom in euro per uur: zelf verbruikt tegen de
+  // stroomprijs, teruggeleverd tegen de terugleverprijs. Zonder terugleverprijs
+  // geldt overal de stroomprijs (salderen).
+  _waardeZon({ pv, terug }, prijs, terugprijs) {
+    if (prijs === null) return null;
+    const naarNet = Math.min(pv, terug ?? 0);
+    return ((pv - naarNet) * prijs + naarNet * (terugprijs ?? prijs)) / 1000;
+  }
+
   // -- Nu -------------------------------------------------------------------
 
   _nu() {
@@ -688,6 +697,7 @@ class ZonnepanelenPanel extends HTMLElement {
     const dcW = this._watt("dc_vermogen");
     const rendement = dcW && s.pv && dcW > 50 ? (s.pv / dcW) * 100 : null;
     const prijs = getal(this._rol("stroomprijs"));
+    const waarde = this._waardeZon(s, prijs, getal(this._rol("terugleverprijs")));
 
     const reden = [
       weinigLicht ? "weinig licht" : "",
@@ -731,7 +741,7 @@ class ZonnepanelenPanel extends HTMLElement {
         ${this._tegel("Zon naar huis", kw(s.zonNaarHuis), s.huis ? `${fmt(procent(s.zonNaarHuis, s.huis))}% van het verbruik` : "", "var(--zp-zon)")}
         ${this._tegel("Teruglevering", kw(s.terug), t?.terug === null || t?.terug === undefined ? "" : `vandaag ${kwh(t.terug)}`, "var(--zp-terug)")}
         ${this._tegel("Afname", kw(s.afname), t?.afname === null || t?.afname === undefined ? "" : `vandaag ${kwh(t.afname)}`, "var(--zp-net)")}
-        ${this._tegel("Waarde zon nu", prijs === null ? "–" : `${euro((s.pv / 1000) * prijs)} <small>/uur</small>`, zelfVandaag === null || prijs === null ? "" : `zelf verbruikt vandaag ${euro(zelfVandaag * prijs)}`)}
+        ${this._tegel("Waarde zon nu", waarde === null ? "–" : `${euro(waarde)} <small>/uur</small>`, zelfVandaag === null || prijs === null ? "" : `zelf verbruikt vandaag ${euro(zelfVandaag * prijs)}`)}
       </section>
 
       <section class="kaart">

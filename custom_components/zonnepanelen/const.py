@@ -23,6 +23,7 @@ CONF_DC_SPANNING = "dc_spanning"
 CONF_FASE_VERMOGEN = ("fase_vermogen_1", "fase_vermogen_2", "fase_vermogen_3")
 CONF_FASE_STROOM = ("fase_stroom_1", "fase_stroom_2", "fase_stroom_3")
 CONF_STROOMPRIJS = "stroomprijs"
+CONF_TERUGLEVERPRIJS = "terugleverprijs"
 CONF_PROGNOSE = "prognose"
 # Waar het overschot heen gaat (Laadplanner en Warmtepomp), sinds 2026-12-15.
 CONF_AUTO_ZON = "auto_zon"
@@ -50,6 +51,7 @@ ENTITEIT_VELDEN: list[tuple[str, list[str], bool]] = [
     *((rol, ["sensor"], False) for rol in CONF_FASE_VERMOGEN),
     *((rol, ["sensor"], False) for rol in CONF_FASE_STROOM),
     (CONF_STROOMPRIJS, ["sensor"], False),
+    (CONF_TERUGLEVERPRIJS, ["sensor"], False),
     (CONF_AUTO_ZON, ["sensor"], False),
     (CONF_LAADPLANNER, ["sensor"], False),
     (CONF_ZONNEBUFFER, ["binary_sensor"], False),
@@ -80,6 +82,7 @@ STANDAARD_ENTITEITEN: dict[str, str] = {
     "fase_stroom_2": "sensor.electricity_meter_current_phase_l2",
     "fase_stroom_3": "sensor.electricity_meter_current_phase_l3",
     CONF_STROOMPRIJS: "sensor.totale_stroomprijs",
+    CONF_TERUGLEVERPRIJS: "sensor.totale_terugleverprijs",
     # Overschot, gecontroleerd op 2026-12-15.
     CONF_AUTO_ZON: "sensor.laadplanner_laadvermogen_zon",
     CONF_LAADPLANNER: "sensor.laadplanner_strategie",
@@ -89,9 +92,10 @@ STANDAARD_ENTITEITEN: dict[str, str] = {
 
 # Versie van de config entry. Per minor version de rollen die erbij kwamen;
 # de migratie vult ze met de standaard als die entiteit bestaat.
-MINOR_VERSIE = 2
+MINOR_VERSIE = 3
 NIEUWE_ROLLEN: dict[int, list[str]] = {
     2: [CONF_AUTO_ZON, CONF_LAADPLANNER, CONF_ZONNEBUFFER, CONF_WARMTEPOMP_VERMOGEN],
+    3: [CONF_TERUGLEVERPRIJS],
 }
 
 # Solcast: vandaag, morgen en dag 3 t/m 7 (in die volgorde).
